@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt AI — हर तरीके का Prompt</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{background:linear-gradient(160deg,#0f172a,#1e1b4b 55%,#312e81);color:#fff;min-height:100vh;padding:16px}
+  .wrap{max-width:640px;margin:0 auto}
+  h1{font-size:32px;text-align:center;margin:10px 0 4px}
+  .sub{text-align:center;color:#c7d2fe;margin-bottom:18px;font-size:15px}
+  .cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .cat{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:16px;padding:16px 10px;text-align:center;cursor:pointer;font-size:18px;font-weight:700;color:#fff}
+  .cat small{display:block;font-weight:400;font-size:12px;color:#c7d2fe;margin-top:4px}
+  .cat.active{background:#f59e0b;border-color:#fbbf24;color:#111}
+  .cat.active small{color:#333}
+  label{display:block;font-weight:700;margin:14px 0 6px}
+  input,select,textarea{width:100%;padding:14px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-size:16px;outline:none}
+  select option{color:#111}
+  input::placeholder{color:#a5b4fc}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #gen{width:100%;margin-top:18px;padding:17px;border:0;border-radius:16px;background:linear-gradient(90deg,#22c55e,#16a34a);color:#fff;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(34,197,94,.4)}
+  #gen:active{transform:scale(.98)}
+  .card{background:#fff;color:#111;border-radius:16px;padding:16px;margin-top:14px}
+  .card h3{font-size:15px;color:#6d28d9;margin-bottom:8px}
+  .card p{font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+  .copy{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;background:#4f46e5;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+  .copy.done{background:#16a34a}
+  #copyAll{width:100%;margin-top:14px;padding:15px;border:0;border-radius:14px;background:#f59e0b;color:#111;font-size:17px;font-weight:800;cursor:pointer;display:none}
+  .tip{text-align:center;color:#a5b4fc;font-size:13px;margin:18px 0 8px;line-height:1.6}
+  #err{display:none;background:#7f1d1d;border-radius:12px;padding:12px;margin-top:12px;text-align:center;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🤖 Prompt AI</h1>
+  <p class="sub">हर तरीके का prompt — अलग-अलग, copy करके सीधा paste करो</p>
+
+  <div class="cats">
+    <button class="cat active" data-cat="video">🎬 Video<small>Reel / Short / Long video</small></button>
+    <button class="cat" data-cat="photo">🖼️ Photo<small>Thumbnail / DP / Poster</small></button>
+    <button class="cat" data-cat="story">📖 Story<small>कहानी / Script</small></button>
+    <button class="cat" data-cat="game">🎮 Game<small>Game बनाने का prompt</small></button>
+  </div>
+
+  <label for="topic">✍️ Topic लिखो (क्या बनाना है?)</label>
+  <input id="topic" type="text" placeholder="जैसे: Sheru gaon ke bazaar gaya">
+
+  <div class="row">
+    <div>
+      <label for="style">🎨 Style</label>
+      <select id="style">
+        <option value="3D Pixar animation style, bright colours, cute and funny">3D Pixar</option>
+        <option value="realistic cinematic style, ultra detailed, natural light">Realistic</option>
+        <option value="2D cartoon style, bold outlines, bright flat colours">2D Cartoon</option>
+        <option value="village Indian style, warm evening light, desi look">गाँव वाला Desi</option>
+        <option value="horror mystery style, dark night, fog, suspense mood">Horror / Mystery</option>
+      </select>
+    </div>
+    <div>
+      <label for="count">🔢 कितने prompt?</label>
+      <select id="count">
+        <option value="1">1 prompt</option>
+        <option value="3" selected>3 prompt</option>
+        <option value="5">5 prompt</option>
+        <option value="9">9 prompt (डेढ़ मिनट video)</option>
+      </select>
+    </div>
+  </div>
+
+  <label for="extra">➕ और कुछ जोड़ना है? (चाहो तो)</label>
+  <input id="extra" type="text" placeholder="जैसे: Sheru white suit, black sunglasses, selfie stick">
+
+  <button id="gen">✨ PROMPT BANAO</button>
+  <div id="err">पहले ऊपर Topic लिखो भाई!</div>
+
+  <div id="out"></div>
+  <button id="copyAll">📋 सब prompt एक साथ copy करो</button>
+
+  <p class="tip">Video prompt Google Flow में paste करो • Photo prompt image AI में<br>हर prompt अलग है — एक-एक करके copy करो</p>
+</div>
+
+<script>
+var cat = "video";
+var lastPrompts = [];
+
+document.querySelectorAll(".cat").forEach(function(b){
+  b.addEventListener("click", function(){
+    document.querySelectorAll(".cat").forEach(function(x){ x.classList.remove("active"); });
+    b.classList.add("active");
+    cat = b.dataset.cat;
+  });
+});
+
+function clean(s){ return (s || "").trim().replace(/\s+/g, " "); }
+
+function videoPrompts(topic, style, extra, n){
+  var scenes = [
+    "Hook scene, character looks at camera with surprise and excitement, fast start",
+    "Character walks forward exploring the place, looking around with wonder",
+    "Funny moment, character reacts with big expressions, friends laugh",
+    "Close-up face scene, character talks directly to camera like a vlogger",
+    "Action scene, character runs and jumps, dynamic camera movement",
+    "Emotional scene, character smiles warmly, golden sunset light",
+    "Surprise twist scene, something unexpected happens, shocked reaction",
+    "Celebration scene, character dances happily with friends",
+    "Ending scene, character waves goodbye to camera, happy ending"
+  ];
+  var lines = [
+    "Ruko doston! Aaj bada mazaa aane wala hai!",
+    "Dekho doston, ye jagah kitni kamaal ki hai!",
+    "Arre wah! Ye to bada funny ho gaya!",
+    "Doston, tum bhi comment me batao!",
+    "Bhago bhago! Jaldi karo doston!",
+    "Kitna sundar nazara hai doston!",
+    "Ye kya ho gaya! Maine socha bhi nahi tha!",
+    "Mazaa aa gaya doston, dil khush ho gaya!",
+    "Kal phir milenge doston, bye bye!"
+  ];
+  var out = [];
+  for (var i = 0; i < n; i++){
+    var s = scenes[i % scenes.length];
+    var l = lines[i % lines.length];
+    out.push(
+      "Vertical 9:16, 10 seconds, " + style + ", true motion video (characters must move naturally, not a still photo). " +
+      "Topic: " + topic + ". Scene " + (i+1) + ": " + s + ". " +
+      (extra ? "Character detail: " + extra + ". " : "") +
+      "Hindi lip sync dialogue, character says clearly: \"" + l + "\" " +
+      "No text, no subtitles, no watermark on screen. Smooth camera, bright and clear."
+    );
+  }
+  return out;
+}
+
+function photoPrompts(topic, style, extra, n){
+  var kinds = [
+    "YouTube thumbnail, 16:9, big bold yellow 3D Hindi title text at top, shocked happy expression, bright background, high contrast, click-worthy",
+    "Instagram reel cover, vertical 9:16, big bold yellow Hindi title, character big in front, bright colourful background",
+    "Profile DP, square 1:1, character face big in centre, circle-safe composition, clean bright background",
+    "Poster design, vertical, big title text, dramatic lighting, movie-poster look",
+    "Banner design, wide 16:9, character on one side, big bold title on other side, mobile safe area in centre",
+    "Close-up portrait, smiling face, soft light, detailed eyes, poster quality",
+    "Full scene artwork, wide shot, rich details, storybook look",
+    "Funny expression photo, meme style, bright colours",
+    "Festival special poster, lights and decoration, joyful mood"
+  ];
+  var out = [];
+  for (var i = 0; i < n; i++){
+    out.push(
+      kinds[i % kinds.length] + ". Topic: " + topic + ". Style: " + style + ". " +
+      (extra ? "Character detail: " + extra + ". " : "") +
+      "Ultra detailed, sharp, vibrant colours, professional design quality."
+    );
+  }
+  return out;
+}
+
+function storyPrompts(topic, style, extra, n){
+  var kinds = [
+    "Ek chhoti Hindi kahani likho, shuruaat me bada hook ho jo sunne wala ruk jaye",
+    "Isi topic par Part 2 likho, pehle part se aage ki kahani, end me suspense rakho",
+    "Isi topic ko funny comedy style me likho, hasi wale dialogue ke saath",
+    "Isi topic ko emotional style me likho, dil ko chhoone wala end",
+    "Isi topic par horror mystery kahani likho, raat ka mahaul, dar wala twist",
+    "Isi topic par bachcho ke liye asaan bhasha me kahani likho, achhi seekh ke saath",
+    "Isi topic par 1 minute ki video script likho, scene by scene, dialogue ke saath",
+    "Isi topic par gaon wali desi kahani likho, gaon ki bhasha aur mahaul",
+    "Isi topic ka end badal kar naya twist wala version likho"
+  ];
+  var out = [];
+  for (var i = 0; i < n; i++){
+    out.push(
+      kinds[i % kinds.length] + ". Topic: " + topic + ". " +
+      (extra ? "Character: " + extra + ". " : "") +
+      "Bhasha asaan Hindi rakho, dialogue alag line me likho, kahani 300-400 shabdon me rakho. " +
+      "Style mood: " + style + "."
+    );
+  }
+  return out;
+}
+
+function gamePrompts(topic, style, extra, n){
+  var kinds = [
+    "Ek playable mobile game banao single HTML file me, easy Hindi menu, bada KHELO button",
+    "Isi game ko aur hard banao, level badhne par speed tez ho, game kabhi pura na ho (endless)",
+    "Isi game me coin system jodo, coin se nayi cheezein unlock hon, coin ka colour peela rakho",
+    "Isi game me doston ke saath online khelne ka room-code system jodo, 2-5 khiladi",
+    "Isi game me login button jodo - Facebook, Instagram, Number - sirf naam save ho, password kabhi mat mango",
+    "Isi game me naye level aur naye dushman jodo, har level alag background",
+    "Isi game ko Play Store ke liye taiyaar karo - icon, screenshot, description Hindi me",
+    "Isi game me sound aur music jodo, jeetne par celebration animation",
+    "Isi game ka score system banao, best score save ho, doston ko share karne ka button"
+  ];
+  var out = [];
+  for (var i = 0; i < n; i++){
+    out.push(
+      kinds[i % kinds.length] + ". Game topic: " + topic + ". " +
+      (extra ? "Detail: " + extra + ". " : "") +
+      "Game phone par touch se chale, menu simple Hindi me ho, style: " + style + ". " +
+      "Pura code ek hi file me do taaki seedha chal jaye."
+    );
+  }
+  return out;
+}
+
+function generate(){
+  var topic = clean(document.getElementById("topic").value);
+  var style = document.getElementById("style").value;
+  var extra = clean(document.getElementById("extra").value);
+  var n = parseInt(document.getElementById("count").value, 10);
+  var err = document.getElementById("err");
+  if (!topic){ err.style.display = "block"; return; }
+  err.style.display = "none";
+
+  var prompts;
+  if (cat === "video") prompts = videoPrompts(topic, style, extra, n);
+  else if (cat === "photo") prompts = photoPrompts(topic, style, extra, n);
+  else if (cat === "story") prompts = storyPrompts(topic, style, extra, n);
+  else prompts = gamePrompts(topic, style, extra, n);
+
+  lastPrompts = prompts;
+  var names = {video:"🎬 Video Prompt", photo:"🖼️ Photo Prompt", story:"📖 Story Prompt", game:"🎮 Game Prompt"};
+  var html = "";
+  prompts.forEach(function(p, i){
+    html += '<div class="card"><h3>' + names[cat] + " " + (i+1) + " / " + prompts.length + '</h3><p></p>' +
+            '<button class="copy" data-i="' + i + '">📋 Copy karo</button></div>';
+  });
+  var out = document.getElementById("out");
+  out.innerHTML = html;
+  out.querySelectorAll(".card p").forEach(function(el, i){ el.textContent = prompts[i]; });
+  out.querySelectorAll(".copy").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      copyText(lastPrompts[parseInt(btn.dataset.i, 10)], btn);
+    });
+  });
+  document.getElementById("copyAll").style.display = "block";
+  out.scrollIntoView({behavior:"smooth"});
+}
+
+function copyText(text, btn){
+  function done(){
+    if (btn){ var old = btn.textContent; btn.textContent = "✅ Copy ho gaya!"; btn.classList.add("done");
+      setTimeout(function(){ btn.textContent = old; btn.classList.remove("done"); }, 1600); }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch(e){}
+    document.body.removeChild(ta); done();
+  }
+}
+
+document.getElementById("gen").addEventListener("click", generate);
+document.getElementById("copyAll").addEventListener("click", function(){
+  copyText(lastPrompts.join("\n\n---\n\n"), this);
+});
+document.getElementById("topic").addEventListener("keydown", function(e){
+  if (e.key === "Enter") generate();
+});
+</script>
+</body>
+</html>
