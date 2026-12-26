@@ -96,7 +96,7 @@ select,input[type=text]{width:100%;padding:11px;border-radius:10px;border:1px so
 <div class="note" id="voiceNote">🎤 Mic dabao, bolo — Don prompt bana dega aur bol ke jawab bhi dega</div>
 <div class="composer">
   <button class="round" id="mic" title="Bol ke likho">🎤</button>
-  <textarea id="topic" rows="1" placeholder="Bhai, topic likho ya bolo…"></textarea>
+  <textarea id="topic" rows="1" placeholder="Bhai, sawal poochho ya topic bolo…"></textarea>
   <button class="round" id="send" title="Prompt banao">➤</button>
 </div>
 </div>
@@ -200,7 +200,7 @@ fill("style",STYLES);fill("lang",LANGS);fill("duration",DURATIONS);fill("charact
 fill("mood",MOODS);fill("platform",PLATFORMS);fill("ratio",RATIOS);
 $("duration").selectedIndex=1;
 
-var CHIPS=["🎬 Sheru gaon gaya video","👻 Haveli horror reel","🧒 ABCD cartoon short","🏏 Cricket bolne wala prompt","🔥 Thumbnail banao","🏪 Dukaan ad reel","🎮 Car game hard banao","💪 Motivation kahani"];
+var CHIPS=["❓ Facebook par views kyu nahi aate?","❓ Paisa kaise milega?","🎬 Sheru gaon gaya video","👻 Haveli horror reel","🧒 ABCD cartoon short","🏏 Cricket bolne wala prompt","🔥 Thumbnail banao","🏪 Dukaan ad reel","🎮 Car game hard banao","💪 Motivation kahani"];
 CHIPS.forEach(function(t){
  var b=document.createElement("button");b.className="chip";b.textContent=t;
  b.onclick=function(){$("topic").value=t.replace(/^[^ ]+ /,"");detect($("topic").value);generate()};
@@ -231,6 +231,50 @@ $("voiceToggle").onclick=function(){
  $("status").textContent=voiceOn?"online • bol ke jawab on":"online • bol ke jawab off";
  if(voiceOn)speak("Bhai, bol ke jawab chalu kar diya hai.");else if("speechSynthesis" in window)speechSynthesis.cancel();
 };
+
+
+/* ===== General sawal-jawab knowledge base (Hindi) ===== */
+var KB=[
+ [/salaam|assalam|namaste|(^|\s)(hello|hi|hey)(\s|!|$)/, "Waalaikum salaam bhai! Kaise ho? Main Don hoon. Sawal poochho ya prompt ke liye topic bolo, dono kar dunga."],
+ [/kaun ho|tum kaun|tera naam|apna naam|don kaun/, "Main Don hoon bhai, tumhara dost aur madadgaar. Main prompt bana sakta hoon, video-game-channel ke sawalon ke jawab de sakta hoon, aur bol ke bhi jawab deta hoon."],
+ [/kaise ho|haal|theek ho/, "Main theek hoon bhai, shukriya. Tum batao, aaj kya kaam hai — prompt chahiye ya koi sawal hai?"],
+ [/views.*(kyu|kyun|nahi|kam)|view.*nahi|facebook.*view|youtube.*view|instagram.*view|views kaise|view badh/, "Bhai, views isliye kam aate hain kyunki channel/page naya hai, log video poori nahi dekhte aur comment kam aate hain. Roz ek hi samay par ek hi topic ki video dalo, pehle 2 second me sawal wala hook rakho, end me comment me jawab mango. Gaon ki horror-mystery aur Sheru wali video tumhare yahan sabse achhi chalti hai. Fake views bilkul mat kharido, channel band ho sakta hai."],
+ [/game.*(paisa|earning|download)|download.*paisa|ads se.*paisa|ad.*kitna/, "Bhai, free game download karne se paisa nahi milta. Paisa game me chalne wale ads se milta hai. Jitne zyada log roz khelenge aur ad dekhenge, utni kamai hogi. Agar 5000 log roz khelen to andaza roz 500 se 2000 rupaye ban sakte hain, lekin ye pakka nahi hai."],
+ [/earning|kamai|paisa.*(kaise|milega|kamau)|paise kaise|monetiz|monetise|youtube se paisa|facebook se paisa/, "Bhai, paisa views aur ads se aata hai. YouTube par 1000 subscriber aur 4000 ghante watch time, ya Shorts par 1 crore views ke baad monetization ke liye apply hota hai. Facebook par bhi pehle views aur original video chahiye, phir review hota hai. Roz original video dalo, copyright wala mat dalo. Koi shortcut nahi hai, aur jo paisa mang kar views ka wada kare wo fraud hai."],
+ [/play store|publish|app store/, "Bhai, Play Store par game dalne ke liye Play Console developer account chahiye, ek baar ki fee lagbhag 2100 rupaye hai aur identity check hota hai. Game ki file, icon, screenshot aur privacy policy taiyaar rakhni padti hai. App Store ke liye Apple ka saal ka kharcha alag hai, isliye pehle Play Store sahi hai."],
+ [/copyright|strike/, "Bhai, dusre ki video, gaana ya photo copy karne se copyright strike aa sakta hai. Teen strike par channel band ho sakta hai. Hamesha apni banayi original video dalo aur AI video par AI label/disclosure on rakho."],
+ [/thumbnail.*(kaise|achha|banao kya)|thumbnail kya/, "Bhai, achha thumbnail matlab bada chehra, bade peele bold aksharon me chhota title, aur saaf bright background. Title 3-4 shabd se zyada mat rakho, mobile par padha jana chahiye. Thumbnail ka prompt chahiye to bolo: thumbnail prompt do, topic ke saath."],
+ [/limit|verification.*youtube|upload.*nahi ho/, "Bhai, YouTube naye channel par roz ki upload limit rakhta hai. Ek baar verification ho jaye to limit badh jati hai aur custom thumbnail bhi lagta hai. Verification review me ho to kuch samay lag sakta hai, tab tak roz thodi video dalo."],
+ [/sheru/, "Sheru tumhara chhota safed sher cub vlogger hai — white suit, laal tie, kaale chashme. Uski video ke liye topic bolo, main prompt bana dunga."],
+ [/cricket/, "Bhai, cricket video me asli khiladi ki shakal ya match ki copy mat use karo, copyright aa sakta hai. Apna AI fan character mic pakad kar bole, wo surakshit hai. Prompt chahiye to topic bolo."],
+ [/cartoon|abcd/, "Bhai, bachcho ke cartoon me badi saaf awaaz, hilte hue character aur asaan English rakho. Screen par likha mat dikhao, sirf bolo — ABCD wali video me akshar dikhana theek hai. Original kahani rakho, copy mat karo."],
+ [/dubbing|language|bhasha.*video|hindi awaaz/, "Bhai, ek hi video me alag-alag bhasha ki awaaz lag sakti hai — Hindi wali awaaz waisi ki waisi rakho, baaki English, Tamil, Telugu, Arabic, Spanish dub kar do. Lip sync scene ke hisaab se rakho, awaaz saaf aur tez rakho."],
+ [/loan|udhaar|cibil|chinese app/, "Bhai, Chinese loan app aur Telegram wale loan se bacho, wo contact aur photo lekar pareshan karte hain. Loan chahiye to bank ya sahi company se lo. CIBIL score sirf official website par khud check karo, PAN, OTP ya password kisi ko mat do — mujhe bhi nahi."],
+ [/satta|gambling|jua/, "Bhai, satta aur jua me paisa doobta hai aur account bhi band ho sakta hai. Main iska poster ya number nahi bana sakta. Uske badle video aur game se kamai par dhyaan do."],
+ [/fake views|views kharid|followers kharid/, "Bhai, fake views aur followers mat kharido. Isse channel ki monetization ruk sakti hai aur account band bhi ho sakta hai. Asli views roz achhi video se aayenge."],
+ [/otp|password/, "Bhai, password aur OTP kabhi kisi ko mat do, chat me bhi nahi. Login hamesha official secure screen par khud karo."],
+ [/shukriya|thank/, "Koi baat nahi bhai, hamesha hazir hoon. Aur kuch chahiye to bolo."],
+ [/bye|allah hafiz|so raha|good night/, "Allah hafiz bhai, aaram karo. Kal phir milenge, video ka topic soch kar rakhna."],
+ [/kya kar sakte|kya bana sakte|madad|help/, "Bhai, main ye kar sakta hoon: har tarah ka prompt (video, photo, thumbnail, kahani, game, cartoon, cricket, dukaan ad), channel-views-kamai ke sawalon ke jawab, aur bol ke jawab. Bas bolo kya chahiye."],
+ [/video.*(kaise banau|banane)|reel.*kaise/, "Bhai, video banane ka asaan tareeka: pehle topic chuno, main prompt dunga, us prompt se clip banao, phir clip jod kar thumbnail ke saath dal do. Pehle 2 second me hook, Hindi awaaz saaf, end me comment wala sawal. Topic bolo, prompt bana deta hoon."],
+ [/dukaan|business.*ad|grahak/, "Bhai, dukaan ke liye poster 199 rupaye, 30 second ad reel 499 rupaye aur 3 reel ka pack 999 rupaye me offer kar sakte ho. Pehle aadha paisa advance lo, kaam dikha kar baaki lo. Dukaan ki photo aur naam mile to main poster-reel bana dunga."],
+ [/game.*(kaise|banao kya)|game kya/, "Bhai, game aisa banao jo asaan menu wala ho, khelne me mazaa aaye aur dheere-dheere mushkil hota jaye. Endless game me koi end nahi hota. Paisa ads se aata hai, download se nahi. Game ka prompt chahiye to topic bolo."],
+ [/youtube.*(channel|subscriber)|subscriber.*(kaise|badh)/, "Bhai, subscriber badhane ke liye roz ek hi topic par video dalo, title saaf rakho, thumbnail bada aur saaf rakho, aur har video ke end me agli video ki baat karo. Ek video chalegi to baaki bhi chalne lagengi."],
+ [/instagram.*(reel|follower)|facebook.*(reel|page)/, "Bhai, Facebook-Instagram par wahi dalo jo tum khud do aur approve karo. Reel ke pehle 2 second me hook, bada thumbnail cover, caption me comment wala sawal rakho. Roz shaam 7 baje ka samay achha rehta hai."],
+ [/aaj.*(topic|video)|topic do|kya banau/, "Bhai, aaj ke liye ye topic achha rahega: Sheru gaon ki purani haveli me gaya, andar se awaaz aayi. Horror-mystery tumhare yahan sabse zyada chalta hai. Bolo to iska prompt bana dun?"],
+ [/samay|time kya|kitne baje/, "Bhai, mere paas ghadi nahi hai, phone me dekho. Video dalne ka achha samay shaam 7 baje hai."],
+ [/khana|bhookh/, "Bhai, khana kha lo pehle, phir aaram se video ka kaam karenge."],
+ [/dukh|tension|pareshan|views ki tension/, "Bhai, tension mat lo. Naya channel dheere-dheere badhta hai, sabke saath aisa hota hai. Roz ek video, ek hi topic — bas ye karte raho, views aayenge. Main saath hoon."]
+];
+function answerQuestion(text){
+ var s=text.toLowerCase();
+ var wantsPrompt=/(prompt|bana do|banao|likh do|de do|chahiye).*(video|photo|thumbnail|kahani|game|cartoon|cricket|reel|poster|logo|shayari|caption|dukaan|sheru|haveli)/.test(s)||/prompt/.test(s);
+ if(wantsPrompt)return null;
+ var isQ=/(kyu|kyun|kaise|kya|kitna|kitne|kab|kaun|batao|bata|hoga|milega|chahiye kya|\?)/.test(s);
+ for(var i=0;i<KB.length;i++){if(KB[i][0].test(s)&&(isQ||s.length<40))return KB[i][1]}
+ if(isQ)return "Bhai, is sawal ka pakka jawab mere paas nahi hai, jhooth nahi bolunga. Thoda aur saaf bolo, ya video, views, kamai, game, channel — in par poochho, main sahi jawab dunga. Prompt chahiye to topic bolo.";
+ return null;
+}
 
 function detect(text){
  var s=text.toLowerCase();
@@ -279,8 +323,14 @@ function copyText(text,btn){
 function generate(){
  var topic=clean($("topic").value);
  if(!topic){addMsg("Bhai, pehle topic likho ya mic dabakar bolo. Jaise: Sheru gaon ke bazaar gaya.","don");speak("Bhai, pehle topic likho ya mic dabakar bolo.");return}
- detect(topic);
  addMsg(topic,"me");$("topic").value="";$("topic").style.height="auto";
+ var ans=answerQuestion(topic);
+ if(ans){
+  var typing2=addMsg("","don");typing2.querySelector(".bubble").innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
+  setTimeout(function(){typing2.remove();addMsg(ans,"don");speak(ans)},550);
+  return;
+ }
+ detect(topic);
  var typing=addMsg("","don");typing.querySelector(".bubble").innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
  setTimeout(function(){
   typing.remove();
@@ -343,7 +393,7 @@ $("mic").onclick=function(){
  try{recog.start()}catch(e){}
 };
 
-addMsg("Salaam bhai! Main Don hoon. 🤖\nTopic likho ya 🎤 mic dabakar bolo — main har tarah ka prompt bana dunga: video, photo, thumbnail, kahani, game, cartoon, cricket, dukaan ad, sab.\nUpar ⚙️ Setting me style, bhasha, time aur character bhi badal sakte ho.","don");
+addMsg("Salaam bhai! Main Don hoon. 🤖\nSawal poochho — views, kamai, game, channel, sab ka jawab dunga. Ya topic likho/🎤 bolo — har tarah ka prompt bana dunga: video, photo, thumbnail, kahani, game, cartoon, cricket, dukaan ad, sab.\nUpar ⚙️ Setting me style, bhasha, time aur character bhi badal sakte ho.","don");
 </script>
 </body>
 </html>
